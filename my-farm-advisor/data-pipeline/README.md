@@ -48,36 +48,57 @@ Output: `growers/<grower>/derived/reports/<grower>_webmap.html` (runtime data,
 not committed). The generator is installed with the rest of the runtime source
 by `./scripts/install.sh`.
 
-## Field-year dashboard
+## Field-year dashboard (Assignment 3)
 
 One field, one year, one screen: four panels on one shared date axis — 01 NDVI,
 02 precipitation (daily bars plus cumulative total), 03 temperature extremes
 with hot-day and frost guides, 04 cumulative GDD — headed by the crop the USDA
 CDL table records for that field-year. A numbered event timeline above panel 01
 runs a dashed guide down through all four panels, so any date can be compared
-vertically across canopy, rainfall, temperature, and heat accumulation. The
-field boundary sits on Esri World Imagery in the field-local metre frame beside a
-column of headline numbers and short cross-panel notes. The same run also writes
-an every-year strip (NDVI by day-of-year with monthly precipitation bars, one
-panel per year) so the prototype year sits beside its neighbours.
+vertically across canopy, rainfall, temperature, and heat accumulation. The same
+run also writes an every-year strip (NDVI by day-of-year with monthly
+precipitation bars, one panel per year) so the prototype year sits beside its
+neighbours.
 
-This assignment's prototype is field `50ac-bttms`, year **2021**, CDL crop
-**Soybeans** (100.0 % of in-field pixels) — chosen for full 9-of-9 scene
-coverage, the lowest cloud burden of the candidates, and a clean single-crop CDL
-row. See [field-year-dashboard/README.md](field-year-dashboard/README.md) for the
-selection table and [GUIDE.md](field-year-dashboard/GUIDE.md) for inputs and the
-frame contract.
+- **Skill / workflow:** `my-farm-advisor/data-pipeline` → `field-year-dashboard/`
+  ([README](field-year-dashboard/README.md), [guide](field-year-dashboard/GUIDE.md)).
+- **Prototype field-year:** `50ac-bttms` (50.6 ac, `mo-grower` / `hibler-farms`),
+  **2021**, CDL crop **Soybeans** at 100.0 % of in-field pixels — chosen for
+  9-of-9 scenes, no missing month, and the lowest cloud burden of the candidates.
+- **Inputs (runtime tree under `${DATA_PIPELINE_DATA_ROOT}/data-pipeline`):**
+  `growers/mo-grower/farms/hibler-farms/fields/50ac-bttms/boundary/field_boundary.geojson`;
+  `…/50ac-bttms/satellite/sentinel/manifest.json` plus the 9 per-scene
+  `…/satellite/sentinel/2021/*/sentinel_*_ndvi.tif`;
+  `…/50ac-bttms/weather/daily_weather.csv`;
+  `growers/mo-grower/farms/hibler-farms/derived/tables/hibler_farms_2021_cdl.csv`.
+- **Weather metrics:** `PRECTOTCORR` daily and cumulative (1,125 mm),
+  `T2M`, `T2M_MAX`, `T2M_MIN` (33.7 °C max / −21.7 °C min), GDD
+  `max(((T2M_MAX + T2M_MIN)/2) − 10, 0)` accumulated to 2,266 °C·day, plus the
+  derived counts the callouts use (17 days ≥ 32 °C, 38 days ≥ 10 mm, frost
+  window Apr 22 – Nov 02).
+- **Dashboard image:** `examples/field-year-dashboard/output/50ac-bttms_2021_dashboard.png`
+  (every-year strip: `…/50ac-bttms_all_years.png`), path relative to
+  `my-farm-advisor/data-pipeline`.
+- **Rerun:** the command below writes both PNGs to `--out-dir` and touches
+  nothing in the runtime tree.
 
 ```bash
 export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
 cd my-farm-advisor/data-pipeline
 "${DATA_PIPELINE_DATA_ROOT}/data-pipeline/.venv/bin/python" \
   src/scripts/reporting/generate_field_year_dashboard.py \
-  --field-slug 50ac-bttms --year 2021 --out-dir <output-dir>
+  --field-slug 50ac-bttms --year 2021 \
+  --out-dir examples/field-year-dashboard/output
 ```
 
-Output: `<field>_<year>_dashboard.png` and `<field>_all_years.png`, written only
-where `--out-dir` points; the runtime tree is never modified.
+- **Known data limitations:** NDVI exists only at the 9 scene dates
+  (March–November, 20–50 days apart) and is never interpolated; weather is
+  gridded NASA POWER sampled at the field centroid, not an on-farm station;
+  CDL gives one annual class per pixel, so a mixed field is reported by
+  dominant share; callouts are threshold-driven, so a quiet year can produce
+  fewer of them (and the caption states the cap). The every-year strip shows
+  the two real gaps rather than hiding them: 2022 has one scene whose NDVI
+  raster held no valid in-field pixels, and 2024 has no August scene.
 
 ## Global parity in one paragraph
 
