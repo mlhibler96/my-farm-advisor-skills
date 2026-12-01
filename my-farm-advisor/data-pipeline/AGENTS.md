@@ -198,8 +198,9 @@ cd "${DATA_PIPELINE_DATA_ROOT}/data-pipeline/src"
 See [grower-web-map/GUIDE.md](grower-web-map/GUIDE.md) for inputs, map
 behaviour, the size budget, and the review checklist.
 
-Build the one-field, one-year dashboard (boundary + NDVI + weather, headed by
-the CDL crop) and its every-year strip:
+Build the one-field, one-year dashboard (four panels on one shared date axis:
+NDVI, precipitation, temperature, cumulative GDD, headed by the CDL crop) and
+its every-year strip:
 
 ```bash
 export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime

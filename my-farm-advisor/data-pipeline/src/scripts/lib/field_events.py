@@ -60,7 +60,7 @@ def heavy_rain(daily: pd.DataFrame, threshold_mm: float = HEAVY_RAIN_MM,
             start=pd.Timestamp(row.date),
             end=pd.Timestamp(row.date),
             panel="weather",
-            text=f"{row.date:%Y-%m-%d} - {row.PRECTOTCORR:.1f} mm rain ({note})",
+            text=f"{row.date:%Y-%m-%d} — {row.PRECTOTCORR:.1f} mm rain ({note})",
         ))
     return events
 
@@ -77,7 +77,7 @@ def hot_day(daily: pd.DataFrame, threshold_c: float = HOT_DAY_C) -> list[FieldEv
         start=pd.Timestamp(row["date"]),
         end=pd.Timestamp(row["date"]),
         panel="weather",
-        text=(f"{row['date']:%Y-%m-%d} - hottest day {row['T2M_MAX']:.1f} °C "
+        text=(f"{row['date']:%Y-%m-%d} — hottest day {row['T2M_MAX']:.1f} °C "
               f"({count} days ≥ {threshold_c:.0f} °C)"),
     )]
 
@@ -120,7 +120,7 @@ def cool_spells(daily: pd.DataFrame, threshold_c: float = COOL_SPELL_C,
             start=pd.Timestamp(block["date"].iloc[0]),
             end=pd.Timestamp(block["date"].iloc[-1]),
             panel="weather",
-            text=(f"{block['date'].iloc[0]:%Y-%m-%d} to {block['date'].iloc[-1]:%Y-%m-%d} - "
+            text=(f"{block['date'].iloc[0]:%Y-%m-%d} to {block['date'].iloc[-1]:%Y-%m-%d} — "
                   f"{len(block)}-day cool spell, mean {block['T2M'].mean():.1f} °C "
                   f"(T2M ≤ {threshold_c:.0f} °C)"),
         ))
@@ -164,12 +164,12 @@ def ndvi_steps(curve: pd.DataFrame, min_delta: float = NDVI_STEP,
     for when, prev_date, value, delta in rises:
         events.append(FieldEvent(
             kind="ndvi-rise", start=when, end=when, panel="ndvi",
-            text=(f"{when:%Y-%m-%d} - NDVI {value:.2f}, +{delta:.2f} since {prev_date:%Y-%m-%d} "
+            text=(f"{when:%Y-%m-%d} — NDVI {value:.2f}, +{delta:.2f} since {prev_date:%Y-%m-%d} "
                   f"(rapid greening)")))
     for when, prev_date, value, delta in dips:
         events.append(FieldEvent(
             kind="ndvi-dip", start=when, end=when, panel="ndvi",
-            text=(f"{when:%Y-%m-%d} - NDVI {value:.2f}, {delta:.2f} since {prev_date:%Y-%m-%d} "
+            text=(f"{when:%Y-%m-%d} — NDVI {value:.2f}, {delta:.2f} since {prev_date:%Y-%m-%d} "
                   f"(rapid decline)").replace(", -", ", −")))
     return events
 

@@ -36,12 +36,35 @@ Nothing is written into the runtime tree. Outputs go to `--out-dir`.
   of the remaining pixels is plotted at the scene date. A scene whose raster has
   no valid in-field pixels is dropped from the line, never interpolated, and the
   panel title reports "N of M scenes".
-- **Precipitation** — `PRECTOTCORR` summed. The dashboard panel plots daily bars
-  and the strip plots monthly totals (left in mm on the right axis).
+- **Precipitation** — `PRECTOTCORR`. Panel 02 plots daily bars and their running
+  total on a right-hand axis; the every-year strip plots monthly totals.
 - **GDD** — `max(((T2M_MAX + T2M_MIN) / 2) − 10, 0)` accumulated across the year,
   base 10 °C.
 - **Crop** — the CDL row for the field-year with the largest pixel share; the
   share is shown as a percentage so a mixed field is visible at a glance.
+
+## Dashboard layout
+
+The prototype PNG is one figure with a fixed reading order:
+
+| Panel | Content | Units |
+| --- | --- | --- |
+| **01 NDVI** | mean NDVI inside the boundary at each scene date, shaded to zero; peak and senescence values labelled | index 0–1 |
+| **02 Precipitation** | daily `PRECTOTCORR` bars (left axis) with the cumulative total (right axis); heaviest day labelled | mm/day, mm |
+| **03 Temperature** | `T2M_MAX` and `T2M_MIN` with the diurnal band, `T2M` dashed, dotted hot-day (32 °C) and frost (0 °C) guides, last-spring / first-autumn frost marked, extremes labelled | °C |
+| **04 Cumulative GDD** | accumulated GDD to date, the half-season crossing marked, and a dotted level at the GDD reached on the NDVI peak | °C·day |
+
+The four panels share one x-axis (Jan 1 – Dec 31) and one month grid; only panel
+04 prints tick labels, so the stack reads as a single ruler. Every detected event
+gets a numbered badge in a timeline strip above panel 01 and a dashed guide in
+the event's colour drawn through all four panels — that is what makes vertical
+comparison possible. The caption band repeats each number as one sentence and
+names the panel that supports it (`panel 02 · Precipitation`).
+
+A side column carries the year's headline numbers (crop and CDL purity, area,
+coverage, rain, temperature, GDD) and up to three generated "reading across
+panels" sentences built from the plotted values, e.g. "NDVI went 0.48→0.84
+between Jul 05 and Aug 09, while 72 mm of rain fell in the same 35 days."
 
 ## Notable events
 
@@ -67,9 +90,12 @@ Rules that would mislead are deliberately silent:
 - the cap is stated in the caption ("3 days ≥ 40 mm this year") so a truncated
   list is never mistaken for the whole year.
 
-Markers are numbered left to right on the panel that owns the metric: weather
-events on the precipitation/GDD axes, NDVI events on the NDVI axes. The caption
-block repeats each number with one generated sentence.
+Event numbers run left to right in a timeline strip above panel 01. Each number
+also draws a dashed guide, in its event colour, down through all four panels, and
+the caption band repeats it as one generated sentence tagged with the panel that
+owns the metric (`panel 01 · NDVI`, `panel 02 · Precipitation`,
+`panel 03 · Temperature`). Frost has no badge: it is a window, printed in the
+header and marked on panel 03.
 
 ## Map panel contract
 
@@ -86,13 +112,17 @@ not in degrees:
 
 ## Review checklist before committing a figure
 
-1. No empty or half-covered panel; a real gap must be labelled with its month
-   and count (2024 shows "no Aug scene", 2022 shows "8 of 9 scenes").
-2. Map panel: metre axes, rotation note, north arrow clear of the boundary and
+1. No empty or half-covered panel; every panel carries a title, a unit, and, if
+   it has one, a legend. A real gap must be labelled with its month and count
+   (2024 shows "no Aug scene", 2022 shows "8 of 9 scenes").
+2. Shared axis: the four panels start and end on the same dates, month ticks
+   line up, and every numbered badge has a guide that reaches all four panels.
+3. Map panel: metre axes, rotation note, north arrow clear of the boundary and
    titles, basemap present.
-3. Crop label and percentage match the CDL table for that exact year.
-4. Legends/labels legible at README size; NDVI stays 0–1, precipitation in mm.
-5. Numbers recomputable from the CSV/manifest — no hard-coded totals.
+4. Crop label and percentage match the CDL table for that exact year.
+5. Legends/labels legible at README size; NDVI stays 0–1, precipitation in mm,
+   temperature in °C, GDD in °C·day.
+6. Numbers recomputable from the CSV/manifest — no hard-coded totals.
 
 ## Extending
 

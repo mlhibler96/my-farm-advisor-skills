@@ -109,6 +109,14 @@ def main() -> int:
         events = mod.field_events.build_events(weather, curve)
         check("events detected for the fixture", len(events) == 1
               and events[0].kind == "ndvi-rise")
+        check("every event maps to a numbered panel",
+              all(e.kind in mod._PANEL_FOR_KIND for e in events))
+        notes = mod._alignment_notes(curve, weather)
+        check("cross-panel notes are generated",
+              bool(notes) and notes[0][0] == "01↔02")
+        check("four panel renderers are wired",
+              all(callable(getattr(mod, name, None)) for name in
+                  ("_panel_ndvi", "_panel_precip", "_panel_temperature", "_panel_gdd")))
 
         # No tiles in a smoke test.
         mod._bm.draw = lambda *a, **k: False  # type: ignore[assignment]

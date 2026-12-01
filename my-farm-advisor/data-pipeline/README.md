@@ -50,12 +50,16 @@ by `./scripts/install.sh`.
 
 ## Field-year dashboard
 
-One field, one year, one screen: the field boundary on Esri World Imagery in the
-field-local metre frame, the Sentinel-2 NDVI scene curve, daily precipitation and
-cumulative GDD, headed by the crop the USDA CDL table records for that
-field-year. The same run also writes an every-year strip (NDVI by day-of-year
-with monthly precipitation bars, one panel per year) so the prototype year sits
-beside its neighbours.
+One field, one year, one screen: four panels on one shared date axis — 01 NDVI,
+02 precipitation (daily bars plus cumulative total), 03 temperature extremes
+with hot-day and frost guides, 04 cumulative GDD — headed by the crop the USDA
+CDL table records for that field-year. A numbered event timeline above panel 01
+runs a dashed guide down through all four panels, so any date can be compared
+vertically across canopy, rainfall, temperature, and heat accumulation. The
+field boundary sits on Esri World Imagery in the field-local metre frame beside a
+column of headline numbers and short cross-panel notes. The same run also writes
+an every-year strip (NDVI by day-of-year with monthly precipitation bars, one
+panel per year) so the prototype year sits beside its neighbours.
 
 This assignment's prototype is field `50ac-bttms`, year **2021**, CDL crop
 **Soybeans** (100.0 % of in-field pixels) — chosen for full 9-of-9 scene

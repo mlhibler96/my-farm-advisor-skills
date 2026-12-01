@@ -1,13 +1,14 @@
 # Examples — field-year-dashboard
 
-Committed gallery renders for the [field-year dashboard](../README.md) workflow.
+Committed gallery renders for the
+[field-year dashboard](../../field-year-dashboard/README.md) workflow.
 Both are produced by one run of
 `src/scripts/reporting/generate_field_year_dashboard.py` against the
 `mo-grower / hibler-farms` runtime tree; the runtime itself is never committed.
 
 | Figure | Shows |
 | --- | --- |
-| `output/50ac-bttms_2021_dashboard.png` | Prototype: `50ac-bttms`, 2021, CDL **Soybeans 100.0 %** — boundary on Esri World Imagery in the field-local metre frame, 9-scene NDVI curve (peak 0.84 on 2021-08-09), daily precipitation and cumulative GDD (1,125 mm / 2,266 GDD), and six numbered event callouts (78.5 mm rain 06-24, 55.6 mm 05-16, greening +0.36, hottest day 33.7 °C 08-26, cool spell 04-13 → 04-22, senescence −0.53 on 09-28) |
+| `output/50ac-bttms_2021_dashboard.png` | Prototype: `50ac-bttms`, 2021, CDL **Soybeans 100.0 %**. Four panels on one shared date axis — 01 NDVI (9 scenes, peak 0.84 on 2021-08-09), 02 precipitation (daily bars + cumulative 1,125 mm), 03 temperature (33.7 °C max / −21.7 °C min, 17 days ≥ 32 °C, frost Apr 22 – Nov 02), 04 cumulative GDD (2,266 °C·day base 10 °C) — plus the field boundary on Esri World Imagery in the field-local metre frame, a numbered event timeline, and a side column of headline numbers and cross-panel notes |
 | `output/50ac-bttms_all_years.png` | The every-year strip for the same field, 2021–2025: Soybeans, Corn, Soybeans, Corn, Soybeans by CDL, with monthly precipitation bars and the one honest gap (2024 has no August scene) labelled in the panel title |
 
 Regenerate:

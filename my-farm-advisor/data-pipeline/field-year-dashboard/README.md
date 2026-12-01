@@ -1,17 +1,27 @@
 ---
 name: field-year-dashboard
-description: One-field, one-year crop dashboard (boundary + NDVI + weather) with an all-years NDVI strip beside it
+description: One-field, one-year dashboard on a shared date axis (NDVI, precipitation, temperature, cumulative GDD) with an all-years NDVI strip beside it
 version: 1.0.0
 tags: [dashboard, ndvi, weather, cdl, field-year, sentinel-2, prototype]
 ---
 
 # Workflow: field-year-dashboard
 
-A single field, a single year, one screen: the field boundary on imagery, the
-Sentinel-2 NDVI curve for the season, and the same year's precipitation and
-growing degree days — headed by the crop the USDA CDL table records for that
-field-year. Once the prototype year reads correctly, the same script renders
-the every-year strip for the field.
+A single field, a single year, one screen. Four panels sit on one shared date
+axis, in this order:
+
+01. **NDVI** — mean canopy greenness inside the field boundary, one point per
+    Sentinel-2 scene.
+02. **Precipitation** — daily bars with the cumulative total on the right axis.
+03. **Temperature** — daily maximum and minimum with the diurnal band, the
+    mean dashed, and hot-day / frost guides.
+04. **Cumulative GDD** — heat accumulation above the 10 °C base.
+
+The panels are readable on their own, but the value is vertical alignment: pick
+any date, follow the dashed guide down, and compare canopy, rainfall,
+temperature, and accumulated heat on that same day. The crop the USDA CDL table
+records for the field-year heads the figure. Once the prototype year reads
+correctly, the same script renders the every-year strip for the field.
 
 ## This assignment's prototype
 
@@ -48,15 +58,18 @@ Two PNGs per run, written wherever `--out-dir` points:
 
 | File | Content |
 | --- | --- |
-| `<field>_<year>_dashboard.png` | Prototype dashboard: field boundary on the field-local UTM frame over Esri World Imagery, NDVI scene curve, daily precipitation + cumulative GDD, and numbered notable-event callouts |
+| `<field>_<year>_dashboard.png` | Prototype dashboard: four aligned panels (NDVI, precipitation, temperature, cumulative GDD) on one shared date axis, a numbered event timeline above panel 01, the field boundary on Esri World Imagery in the field-local metre frame, and a side column with the year's headline numbers and cross-panel notes |
 | `<field>_all_years.png` | One panel per year in the Sentinel manifest: NDVI by day-of-year with monthly precipitation bars and the CDL crop label |
 
 The dashboard also annotates what actually happened that year — heavy rain, the
 hottest day, a cool spell, rapid NDVI greening and senescence — with the
-measured value in every caption. For 2021 that is six callouts, headed in the
-figure: 55.6 mm rain on 05-16, 78.5 mm on 06-24, peak NDVI 0.84 on 08-09
-(+0.36), hottest day 33.7 °C on 08-26, a 10-day cool spell 04-13 → 04-22, and
-the 09-28 NDVI drop (−0.53). Thresholds and caps are in
+measured value in every callout, and each callout names the panel that supports
+it. For 2021 that is six numbered events in the timeline above panel 01:
+55.6 mm rain on 05-16, 78.5 mm on 06-24, peak NDVI 0.84 on 08-09 (+0.36),
+hottest day 33.7 °C on 08-26, a 10-day cool spell 04-13 → 04-22, and the 09-28
+NDVI drop (−0.53). Three short "reading across panels" sentences beside the map
+tie the panels together (greening window vs rainfall, NDVI peak vs GDD,
+senescence vs heat). Thresholds and caps are in
 [GUIDE.md](GUIDE.md#notable-events).
 
 The committed examples are in
