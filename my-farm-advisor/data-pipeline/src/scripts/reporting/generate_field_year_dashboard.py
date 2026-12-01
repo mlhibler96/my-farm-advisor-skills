@@ -779,15 +779,19 @@ def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
         ax_cap.text(0.70, y, f"panel {panel_no:02d} · {panel_name}",
                     transform=ax_cap.transAxes, fontsize=7.4, color=color, va="top")
 
-    fig.text(0.052, 0.008,
-             "Sources: field boundary (pipeline runtime) · Sentinel-2 L2A NDVI masked to the "
-             "boundary · NASA POWER daily weather · USDA CDL crop table. GDD = "
-             "max((T2M_MAX+T2M_MIN)/2 − 10, 0) accumulated. NDVI points are scene dates, never "
-             "interpolated. SPI-3 is a gamma fit per calendar month on the 5-year record "
-             "— the field's weather record is the reference period, so this is short-record "
-             "context, not an official drought statistic. Event rules, "
-             "thresholds, and the JSON schema: field-year-dashboard/GUIDE.md.",
-             fontsize=6.4, color=_MUTED)
+    footer = (
+        "Sources: field boundary (pipeline runtime) · Sentinel-2 L2A NDVI masked to the "
+        "boundary · NASA POWER daily weather · USDA CDL crop table. GDD = "
+        "max((T2M_MAX+T2M_MIN)/2 − 10, 0) accumulated. NDVI points are scene dates, never "
+        "interpolated. SPI-3 is a gamma fit per calendar month on the 5-year record — the "
+        "field's weather record is the reference period, so this is short-record context, "
+        "not an official drought statistic. Event rules, thresholds, and the JSON schema: "
+        "field-year-dashboard/GUIDE.md."
+    )
+    # Wrapped on purpose: a single overflowing line makes bbox_inches="tight" widen the
+    # canvas past the figure and leaves a blank band on the right.
+    fig.text(0.052, 0.006, textwrap.fill(footer, 168), fontsize=6.4, color=_MUTED,
+             va="bottom", linespacing=1.4)
     fig.savefig(out_png, bbox_inches="tight")
     plt.close(fig)
 

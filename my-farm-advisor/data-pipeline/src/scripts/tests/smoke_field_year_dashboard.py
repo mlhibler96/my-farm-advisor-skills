@@ -127,6 +127,15 @@ def main() -> int:
         png = out / "fld1_2021_dashboard.png"
         check("dashboard PNG written", rc == 0 and png.exists() and png.stat().st_size > 20_000)
 
+        # bbox_inches="tight" grows the canvas to fit any artist that overflows the
+        # figure. A single long footer line did exactly that and left a blank band on
+        # the right, so pin the canvas to the figure width (13.6 in at 150 dpi).
+        from PIL import Image
+        with Image.open(png) as im:
+            width, height = im.size
+        check("canvas stays at the figure width (no overflowing text)",
+              width <= 2100 and height <= 2000 and width / height > 1.0)
+
         summary_path = out / "fld1_2021_summary.json"
         check("summary JSON written next to the PNG",
               summary_path.exists() and summary_path.parent == png.parent)
