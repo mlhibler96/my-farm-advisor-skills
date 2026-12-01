@@ -10,7 +10,7 @@ Edits should stay in this folder and its children unless the user explicitly ask
 
 ## Read nearby docs first
 
-Read `README.md` first. Review `scripts/install.sh`, `src/scripts/bootstrap_runtime.py`, and `src/scripts/run_farm_pipeline.py` before changing runtime or pipeline behavior. Read `../data-sources/INDEX.md` for related rebuild and reporting workflows. For the grower-level interactive map, read `grower-web-map/GUIDE.md`.
+Read `README.md` first. Review `scripts/install.sh`, `src/scripts/bootstrap_runtime.py`, and `src/scripts/run_farm_pipeline.py` before changing runtime or pipeline behavior. Read `../data-sources/INDEX.md` for related rebuild and reporting workflows. For the grower-level interactive map, read `grower-web-map/GUIDE.md`; for the one-field year dashboard, read `field-year-dashboard/GUIDE.md`.
 
 ## Runtime contract
 
@@ -197,6 +197,21 @@ cd "${DATA_PIPELINE_DATA_ROOT}/data-pipeline/src"
 
 See [grower-web-map/GUIDE.md](grower-web-map/GUIDE.md) for inputs, map
 behaviour, the size budget, and the review checklist.
+
+Build the one-field, one-year dashboard (boundary + NDVI + weather, headed by
+the CDL crop) and its every-year strip:
+
+```bash
+export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
+cd my-farm-advisor/data-pipeline
+"${DATA_PIPELINE_DATA_ROOT}/data-pipeline/.venv/bin/python" \
+  src/scripts/reporting/generate_field_year_dashboard.py \
+  --field-slug <field-slug> --year <year> --out-dir <output-dir>
+```
+
+See [field-year-dashboard/README.md](field-year-dashboard/README.md) for the
+selected field-year and [field-year-dashboard/GUIDE.md](field-year-dashboard/GUIDE.md)
+for inputs, metric definitions, and the frame contract.
 
 ## Local workflow notes
 

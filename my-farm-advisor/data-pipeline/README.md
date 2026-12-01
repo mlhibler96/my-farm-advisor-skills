@@ -20,7 +20,8 @@ The best-available-data ladder and the keyless RDM regional-reference API
 
 Vision-QC'd sample figures ship under [`examples/`](examples/) — one
 subfolder per output family (`field-maps/`, `soil-maps/`, `maturity/`,
-`field-components/`, `weather-eda/`, `worldcereal/`). PNGs only; regenerated
+`field-components/`, `weather-eda/`, `worldcereal/`,
+`field-year-dashboard/`). PNGs only; regenerated
 runtime artifacts stay outside the repo under `DATA_PIPELINE_DATA_ROOT`
 (see `ASSET_POLICY.md` at the repo root).
 
@@ -46,6 +47,33 @@ cd "${DATA_PIPELINE_DATA_ROOT}/data-pipeline/src"
 Output: `growers/<grower>/derived/reports/<grower>_webmap.html` (runtime data,
 not committed). The generator is installed with the rest of the runtime source
 by `./scripts/install.sh`.
+
+## Field-year dashboard
+
+One field, one year, one screen: the field boundary on Esri World Imagery in the
+field-local metre frame, the Sentinel-2 NDVI scene curve, daily precipitation and
+cumulative GDD, headed by the crop the USDA CDL table records for that
+field-year. The same run also writes an every-year strip (NDVI by day-of-year
+with monthly precipitation bars, one panel per year) so the prototype year sits
+beside its neighbours.
+
+This assignment's prototype is field `50ac-bttms`, year **2021**, CDL crop
+**Soybeans** (100.0 % of in-field pixels) — chosen for full 9-of-9 scene
+coverage, the lowest cloud burden of the candidates, and a clean single-crop CDL
+row. See [field-year-dashboard/README.md](field-year-dashboard/README.md) for the
+selection table and [GUIDE.md](field-year-dashboard/GUIDE.md) for inputs and the
+frame contract.
+
+```bash
+export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
+cd my-farm-advisor/data-pipeline
+"${DATA_PIPELINE_DATA_ROOT}/data-pipeline/.venv/bin/python" \
+  src/scripts/reporting/generate_field_year_dashboard.py \
+  --field-slug 50ac-bttms --year 2021 --out-dir <output-dir>
+```
+
+Output: `<field>_<year>_dashboard.png` and `<field>_all_years.png`, written only
+where `--out-dir` points; the runtime tree is never modified.
 
 ## Global parity in one paragraph
 
