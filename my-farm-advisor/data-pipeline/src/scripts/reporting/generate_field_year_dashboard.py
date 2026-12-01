@@ -13,11 +13,16 @@ field-year, and renders two report-grade PNGs:
       02 Precipitation (daily bars + cumulative line)
       03 Temperature (daily max / min / mean, with hot-day and frost guides)
       04 Cumulative GDD (base 10 °C)
+      05 Drought context (SPI-3, a supplementary stretch panel)
 
     A numbered event timeline sits above panel 01 and every guide runs down
-    through all four panels, so a reader can scan one date vertically. A side
+    through the panels, so a reader can scan one date vertically. A side
     column carries the field map, the year's headline numbers, and short
     generated notes that point at the panels they came from.
+
+    The same run also writes ``<field>_<year>_summary.json``: the detected
+    events, headline metrics, and the SPI series in machine-readable form,
+    next to the PNG.
 
   * ``<field>_all_years.png`` — NDVI + monthly precipitation for every year in
     the Sentinel manifest, one panel per year, labelled with its CDL crop.
@@ -62,6 +67,7 @@ sys.path.insert(0, str(_SCRIPTS))
 sys.path.insert(0, str(_SCRIPTS / "lib"))
 
 import basemap as _bm  # noqa: E402
+import drought  # noqa: E402
 import field_events  # noqa: E402
 import field_frame as ff  # noqa: E402
 
@@ -76,6 +82,9 @@ _TMIN = "#1d4ed8"
 _TBAND = "#f59e0b"
 _GDD = "#b45309"
 _GUIDE = "#9ca3af"
+_SPI_DRY = "#b45309"
+_SPI_WET = "#1d4ed8"
+_SPI_NEUTRAL = "#94a3b8"
 _GRID = "#d1d5db"
 _GDD_BASE_C = 10.0
 _HOT_C = 32.0
@@ -142,13 +151,18 @@ def cdl_crop(farm_dir: Path, farm_slug: str, field_slug: str, year: int) -> tupl
     return str(row["crop_name"]), float(row["pct"])
 
 
-def load_weather(field_dir: Path, year: int) -> pd.DataFrame:
+def read_weather(field_dir: Path) -> pd.DataFrame:
+    """The field's whole daily record, parsed and sorted (all years)."""
     path = field_dir / "weather" / "daily_weather.csv"
     if not path.exists():
         _fail(f"missing weather: {path}")
     df = pd.read_csv(path)
     df["date"] = pd.to_datetime(df["date"])
-    df = df[df["date"].dt.year == year].sort_values("date").reset_index(drop=True)
+    return df.sort_values("date").reset_index(drop=True)
+
+
+def derive_weather(daily: pd.DataFrame, year: int) -> pd.DataFrame:
+    df = daily[daily["date"].dt.year == year].sort_values("date").reset_index(drop=True)
     if df.empty:
         _fail(f"no weather rows for {year}")
     df["doy"] = df["date"].dt.day_of_year
@@ -156,6 +170,10 @@ def load_weather(field_dir: Path, year: int) -> pd.DataFrame:
     gdd = ((df["T2M_MAX"] + df["T2M_MIN"]) / 2.0 - _GDD_BASE_C).clip(lower=0.0)
     df["cum_gdd"] = gdd.fillna(0.0).cumsum()
     return df
+
+
+def load_weather(field_dir: Path, year: int) -> pd.DataFrame:
+    return derive_weather(read_weather(field_dir), year)
 
 
 def _ndvi_mean(path: Path, boundary: gpd.GeoDataFrame) -> float:
@@ -262,7 +280,7 @@ def _month_axis(ax, year: int, show_labels: bool, grid: bool = True) -> None:
             ax.axvline(pd.Timestamp(year=year, month=month, day=1), color=_GRID,
                        linewidth=0.6, linestyle=(0, (1, 2)), zorder=0.4)
     if show_labels:
-        ax.set_xlabel("date (shared across all four panels)", fontsize=8, color="#111827")
+        ax.set_xlabel("date (one axis shared by all panels)", fontsize=8, color="#111827")
     else:
         ax.tick_params(axis="x", labelbottom=False)
 
@@ -404,7 +422,8 @@ def _panel_temperature(ax, weather: pd.DataFrame, year: int) -> None:
 
     hot_days = int((weather["T2M_MAX"] >= _HOT_C).sum())
     _panel_head(ax, 3, "Temperature — daily extremes and mean",
-                f"{hi:.1f} °C max / {lo:.1f} °C min · {hot_days} days ≥ {_HOT_C:.0f} °C")
+                (f"{hi:.1f} °C max / {lo:.1f} °C min · {hot_days} days ≥ {_HOT_C:.0f} °C")
+        .replace("-", "\u2212"))
 
 
 def _panel_gdd(ax, weather: pd.DataFrame, curve: pd.DataFrame, year: int) -> None:
@@ -446,6 +465,61 @@ def _panel_gdd(ax, weather: pd.DataFrame, curve: pd.DataFrame, year: int) -> Non
                 f"{total:,.0f} °C·day by Dec 31")
 
 
+# ------------------------------------------------------------ drought panel
+def _panel_spi(ax, spi_year: pd.DataFrame, peak: pd.Series | None,
+               reference_span: str = "") -> None:
+    """Drought context: SPI-3 bars against the short-record reference."""
+    _panel_style(ax, "SPI-3", "σ")
+    ok = spi_year.dropna(subset=["spi"]) if not spi_year.empty else spi_year
+    if ok.empty:
+        ax.set_ylim(-2.5, 2.5)
+        ax.axhline(0.0, color="#374151", linewidth=0.9)
+        ax.text(0.5, 0.5, "needs a multi-year weather record for the reference period",
+                transform=ax.transAxes, ha="center", va="center", fontsize=7.4,
+                color=_MUTED)
+        _panel_head(ax, 5, "Drought context — SPI-3 (3-month standardized index)",
+                    "needs at least 3 years of weather for a reference period")
+        return
+
+    bound = max(2.5, float(ok["spi"].abs().max()) * 1.15)
+    ax.set_ylim(-bound, bound)
+    ax.axhline(0.0, color="#374151", linewidth=0.9, zorder=3)
+    for level in (-2.0, -1.0, 1.0, 2.0):
+        if abs(level) < bound:
+            ax.axhline(level, color=_GRID, linewidth=0.8, linestyle=":", zorder=1)
+
+    for row in ok.itertuples(index=False):
+        if row.spi <= -1.0:
+            color = _SPI_DRY
+        elif row.spi >= 1.0:
+            color = _SPI_WET
+        else:
+            color = _SPI_NEUTRAL
+        ax.bar(row.date, row.spi, width=24, color=color, alpha=0.85, zorder=2)
+
+    # Fixed legend: a year with no dry month must still show what orange means.
+    classes = [
+        (_SPI_DRY, "dry (≤ −1)"),
+        (_SPI_NEUTRAL, "near normal (−1 to +1)"),
+        (_SPI_WET, "wet (≥ +1)"),
+    ]
+    ax.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c, _ in classes],
+              [label for _, label in classes], loc="lower left", ncol=3,
+              fontsize=6.9, frameon=False, handlelength=1.0, columnspacing=1.0,
+              handletextpad=0.4, borderaxespad=0.15)
+
+    driest = ok.loc[ok["spi"].idxmin()]
+    span = f" ({reference_span})" if reference_span else ""
+    signed = f"{driest['spi']:+.2f}".replace("-", "\u2212")
+    detail = (f"{int(ok['reference_n'].max())}-yr reference{span} · "
+              f"driest {driest['date']:%b} {signed}")
+    if peak is not None:
+        at_peak = ok[ok["date"].dt.month == peak["date"].month]
+        if not at_peak.empty:
+            detail += f" · {float(at_peak['spi'].iloc[0]):+.2f} at NDVI peak"
+    _panel_head(ax, 5, "Drought context — SPI-3 (3-month index)", detail)
+
+
 # ------------------------------------------------------- alignment + events
 def _alignment_notes(curve: pd.DataFrame, weather: pd.DataFrame) -> list[tuple[str, str]]:
     """Short cross-panel sentences, each built from the plotted numbers only."""
@@ -472,15 +546,21 @@ def _alignment_notes(curve: pd.DataFrame, weather: pd.DataFrame) -> list[tuple[s
              f"The NDVI peak of {cur['ndvi']:.2f} landed at {at_peak:,.0f} °C·day, "
              f"{at_peak / total_gdd * 100:.0f}% of the season's {total_gdd:,.0f} °C·day."))
 
-    after = ok[(ok["date"] > cur["date"])]
-    if not after.empty:
-        dip = after.loc[after["ndvi"].idxmin()]
-        window = weather[(weather["date"] > cur["date"]) & (weather["date"] <= dip["date"])]
+    # Prefer the rapid-decline scene (the event the caption band reports) over the
+    # seasonal minimum, so the note and panel 03 describe the same window.
+    steps_after = field_events.ndvi_steps(curve, limit_rises=0, limit_dips=1)
+    dip_date = steps_after[0].start if steps_after else None
+    after = ok[ok["date"] > cur["date"]]
+    if dip_date is None and not after.empty:
+        dip_date = after["date"].iloc[-1]
+    if dip_date is not None:
+        dip_value = float(ok.loc[ok["date"] == dip_date, "ndvi"].iloc[0])
+        window = weather[(weather["date"] > cur["date"]) & (weather["date"] <= dip_date)]
         hot = int((window["T2M_MAX"] >= _HOT_C).sum())
         wet = float(window["PRECTOTCORR"].fillna(0.0).sum())
         notes.append(
             ("01↔03",
-             f"NDVI fell to {dip['ndvi']:.2f} by {dip['date']:%b %d}; that window held "
+             f"NDVI fell to {dip_value:.2f} by {dip_date:%b %d}; that window held "
              f"{hot} days ≥ {_HOT_C:.0f} °C and {wet:,.0f} mm of rain."))
     return notes
 
@@ -504,7 +584,7 @@ def _draw_timeline(ax, events: list, year: int) -> None:
                 markeredgecolor="white", markeredgewidth=1.0, zorder=5, clip_on=False)
         ax.text(event.start, y, str(number), ha="center", va="center",
                 fontsize=6.4, fontweight="bold", color="white", zorder=6)
-    ax.set_title("Event timeline — each numbered guide runs down through all four panels",
+    ax.set_title("Event timeline — each numbered guide runs down through every panel",
                  fontsize=8.2, loc="left", color="#111827", pad=3)
 
 
@@ -569,6 +649,7 @@ def _draw_side(ax, crop: str, purity: float, meta: dict, weather: pd.DataFrame,
         ("02 Precipitation", "daily bars, cumulative total line", _PRECIP),
         ("03 Temperature", "max/min band, hot and frost guides", _TMAX),
         ("04 Cumulative GDD", "heat above the 10 °C base", _GDD),
+        ("05 Drought context", "SPI-3 vs the 2021–2025 reference", _SPI_DRY),
     ]
     for label, what, color in key:
         line = f"{label} — {what}"
@@ -592,12 +673,14 @@ def _draw_side(ax, crop: str, purity: float, meta: dict, weather: pd.DataFrame,
 
 def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
                    meta: dict, curve: pd.DataFrame, weather: pd.DataFrame,
-                   boundary: gpd.GeoDataFrame, out_png: Path) -> None:
+                   boundary: gpd.GeoDataFrame, spi_frame: pd.DataFrame,
+                   out_png: Path) -> None:
     events = field_events.build_events(weather, curve)
     events = sorted(events, key=lambda e: (e.start, e.kind))
+    spi_year = drought.spi_for_year(spi_frame, year)
 
     caption_rows = max(1, len(events))
-    fig_h_in = 11.4
+    fig_h_in = 12.7
     cap_h = (0.34 + 0.205 * caption_rows) / fig_h_in
     cap_bottom = 0.030
     main_bottom = cap_bottom + cap_h + 0.020
@@ -617,15 +700,16 @@ def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
     side_top = main_top - map_h - 0.052
     ax_side = fig.add_axes([col_x, side_bottom, col_w, side_top - side_bottom])
 
-    right = GridSpec(5, 1, figure=fig, height_ratios=[0.22, 1, 1, 1, 1], hspace=0.30,
-                     left=col_x + col_w + 0.030, right=0.966,
+    right = GridSpec(6, 1, figure=fig, height_ratios=[0.22, 1, 1, 1, 1, 0.62],
+                     hspace=0.32, left=col_x + col_w + 0.030, right=0.966,
                      top=main_top, bottom=main_bottom)
     ax_ruler = fig.add_subplot(right[0])
     ax_ndvi = fig.add_subplot(right[1])
     ax_precip = fig.add_subplot(right[2], sharex=ax_ndvi)
     ax_temp = fig.add_subplot(right[3], sharex=ax_ndvi)
     ax_gdd = fig.add_subplot(right[4], sharex=ax_ndvi)
-    panels = [ax_ndvi, ax_precip, ax_temp, ax_gdd]
+    ax_spi = fig.add_subplot(right[5], sharex=ax_ndvi)
+    panels = [ax_ndvi, ax_precip, ax_temp, ax_gdd, ax_spi]
 
     missing = ", ".join(calendar.month_abbr[int(m)] for m in meta["missing_months"]
                         if 1 <= int(m) <= 12) or "none"
@@ -640,7 +724,7 @@ def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
                  fontsize=16, fontweight="bold", x=0.052, ha="left", y=0.972)
     fig.text(0.052, 0.941,
              "Four panels share one date axis: scan any date vertically to compare canopy, "
-             "rainfall, temperature, and heat accumulation.",
+             "rainfall, temperature, and heat accumulation. Panel 05 adds drought context.",
              fontsize=9.4, color="#374151")
     fig.text(0.052, 0.917,
              f"CDL crop: {crop} ({purity:.1f}% of field pixels)"
@@ -656,13 +740,24 @@ def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
     _month_axis(ax_ruler, year, show_labels=False)
     _draw_timeline(ax_ruler, events, year)
     for ax in panels:
-        _month_axis(ax, year, show_labels=(ax is ax_gdd))
+        _month_axis(ax, year, show_labels=False)
 
     _panel_ndvi(ax_ndvi, curve, crop, year, meta)
     _panel_precip(ax_precip, weather, year)
     _panel_temperature(ax_temp, weather, year)
     _panel_gdd(ax_gdd, weather, curve, year)
+    ref_years = sorted(spi_frame["date"].dt.year.unique()) if not spi_frame.empty else []
+    ref_span = f"{ref_years[0]}–{ref_years[-1]}" if len(ref_years) > 1 else ""
+    _panel_spi(ax_spi, spi_year,
+               curve.dropna(subset=["ndvi"]).loc[curve["ndvi"].idxmax()]
+               if curve["ndvi"].notna().any() else None, ref_span)
     _shared_guides(panels, events)
+
+    # The shared x label belongs under the last panel, and the year lives there
+    # too so no panel has to repeat it.
+    ax_spi.set_xlabel(f"date — {year} · one axis shared by panels 01–05",
+                      fontsize=8, color="#111827")
+    ax_spi.tick_params(axis="x", labelbottom=True)
 
     # ---- caption band (numbers match the timeline above)
     ax_cap = fig.add_axes([0.052, cap_bottom, 0.914, cap_h])
@@ -688,10 +783,144 @@ def draw_dashboard(field_slug: str, year: int, crop: str, purity: float,
              "Sources: field boundary (pipeline runtime) · Sentinel-2 L2A NDVI masked to the "
              "boundary · NASA POWER daily weather · USDA CDL crop table. GDD = "
              "max((T2M_MAX+T2M_MIN)/2 − 10, 0) accumulated. NDVI points are scene dates, never "
-             "interpolated. Event rules and thresholds: field-year-dashboard/GUIDE.md.",
+             "interpolated. SPI-3 is a gamma fit per calendar month on the 5-year record "
+             "— the field's weather record is the reference period, so this is short-record "
+             "context, not an official drought statistic. Event rules, "
+             "thresholds, and the JSON schema: field-year-dashboard/GUIDE.md.",
              fontsize=6.4, color=_MUTED)
     fig.savefig(out_png, bbox_inches="tight")
     plt.close(fig)
+
+
+# ------------------------------------------------------------- summary JSON
+def _iso(value) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return pd.Timestamp(value).strftime("%Y-%m-%d")
+
+
+def _num(value, digits: int = 1) -> float | None:
+    if value is None:
+        return None
+    value = float(value)
+    return round(value, digits) if np.isfinite(value) else None
+
+
+def build_summary(field_slug: str, year: int, crop: str, purity: float,
+                  meta: dict, curve: pd.DataFrame, weather: pd.DataFrame,
+                  boundary: gpd.GeoDataFrame, spi_frame: pd.DataFrame,
+                  grower_slug: str, farm_slug: str) -> dict:
+    """Everything the figure shows, in a small machine-readable record."""
+    events = sorted(field_events.build_events(weather, curve),
+                    key=lambda e: (e.start, e.kind))
+    precip = weather["PRECTOTCORR"].fillna(0.0)
+    ndvi = curve.dropna(subset=["ndvi"]).sort_values("date")
+    last_frost, first_frost = field_events.frost_window(weather)
+    spi_year = drought.spi_for_year(spi_frame, year)
+    spi_ok = spi_year.dropna(subset=["spi"]) if not spi_year.empty else spi_year
+    ref_years = sorted(spi_frame["date"].dt.year.unique()) if not spi_frame.empty else []
+    ref_span = (f"{ref_years[0]}–{ref_years[-1]}" if len(ref_years) > 1
+                else (str(ref_years[0]) if ref_years else None))
+
+    event_rows = []
+    for number, event in enumerate(events, start=1):
+        panel_no, panel_name = _PANEL_FOR_KIND.get(event.kind, (0, "panels"))
+        event_rows.append({
+            "id": number,
+            "kind": event.kind,
+            "start": _iso(event.start),
+            "end": _iso(event.end),
+            "metric": event.metric,
+            "value": _num(event.value, 3),
+            "unit": event.unit,
+            "panel": f"{panel_no:02d} · {panel_name}" if panel_no else None,
+            "text": event.text,
+        })
+
+    spi_rows = []
+    for row in spi_ok.itertuples(index=False):
+        spi_rows.append({
+            "window_end": _iso(row.date),
+            "total_mm": _num(row.total_mm, 1),
+            "spi": _num(row.spi, 2),
+            "class": drought.classify(row.spi),
+            "reference_n": int(row.reference_n),
+        })
+
+    return {
+        "schema_version": 1,
+        "generated_by": "generate_field_year_dashboard.py",
+        "field": {
+            "slug": field_slug,
+            "grower_slug": grower_slug,
+            "farm_slug": farm_slug,
+            "area_acres": _num(_field_acres(boundary), 1),
+        },
+        "year": int(year),
+        "crop": {
+            "name": crop,
+            "cdl_pixel_share_pct": _num(purity, 1),
+            "source": "USDA CDL farm-derived table",
+        },
+        "coverage": {
+            "sentinel_scenes": int(meta.get("scene_count", len(curve))),
+            "coverage_status": meta.get("coverage_status"),
+            "missing_months": [calendar.month_abbr[int(m)]
+                               for m in meta.get("missing_months") or []],
+            "weather_days": int(len(weather)),
+            "weather_source": "NASA POWER daily, sampled at the field centroid",
+        },
+        "metrics": {
+            "precip_total_mm": _num(precip.sum(), 1),
+            "precip_max_day_mm": _num(precip.max() if len(precip) else None, 1),
+            "days_ge_10mm": int((precip >= 10).sum()),
+            "tmax_c": _num(weather["T2M_MAX"].max(), 1),
+            "tmin_c": _num(weather["T2M_MIN"].min(), 1),
+            "days_ge_32c": int((weather["T2M_MAX"] >= _HOT_C).sum()),
+            "gdd_total_base10c": _num(weather["cum_gdd"].iloc[-1], 1),
+            "frost": {
+                "last_spring": _iso(last_frost),
+                "first_autumn": _iso(first_frost),
+            },
+        },
+        "ndvi": {
+            "scene_count": int(len(ndvi)),
+            "peak": {
+                "date": _iso(ndvi.loc[ndvi["ndvi"].idxmax(), "date"]) if not ndvi.empty else None,
+                "value": _num(ndvi["ndvi"].max() if not ndvi.empty else None, 3),
+            },
+            "last": {
+                "date": _iso(ndvi.iloc[-1]["date"]) if not ndvi.empty else None,
+                "value": _num(ndvi.iloc[-1]["ndvi"] if not ndvi.empty else None, 3),
+            },
+        },
+        "drought": {
+            "index": "SPI-3",
+            "window_months": int(drought.SPI_WINDOW_MONTHS),
+            "reference_years": len(ref_years),
+            "reference_span": ref_span,
+            "reference_samples_per_month": int(spi_frame["reference_n"].max())
+            if not spi_frame.empty else 0,
+            "note": "Short-record SPI: gamma fit per calendar month on the field's own "
+                    "weather record. Context inside the record, not an official "
+                    "drought statistic.",
+            "monthly": spi_rows,
+        },
+        "events": event_rows,
+        "limitations": [
+            "NDVI exists only at Sentinel-2 scene dates and is never interpolated.",
+            "Weather is gridded NASA POWER at the field centroid, not an on-farm station.",
+            "CDL assigns one annual class per pixel; a mixed field is reported by "
+            "dominant share.",
+            "SPI-3 here uses a short reference period (see drought.reference_years).",
+        ],
+    }
+
+
+def write_summary(summary: dict, out_json: Path) -> None:
+    out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
 
 
 def draw_all_years(field_slug: str, years: list[int], curves: dict[int, pd.DataFrame],
@@ -772,10 +1001,20 @@ def main(argv: list[str] | None = None) -> int:
     weather = load_weather(field_dir, args.year)
     boundary = load_boundary(field_dir)
 
+    spi_frame = drought.spi(drought.monthly_totals(read_weather(field_dir)),
+                            window=drought.SPI_WINDOW_MONTHS)
+
     single = args.out_dir / f"{args.field_slug}_{args.year}_dashboard.png"
     draw_dashboard(args.field_slug, args.year, crop, purity, meta, curve,
-                   weather, boundary, single)
+                   weather, boundary, spi_frame, single)
     print(f"wrote {single}")
+
+    summary = build_summary(args.field_slug, args.year, crop, purity, meta, curve,
+                            weather, boundary, spi_frame, args.grower_slug,
+                            args.farm_slug)
+    summary_path = args.out_dir / f"{args.field_slug}_{args.year}_summary.json"
+    write_summary(summary, summary_path)
+    print(f"wrote {summary_path}")
 
     if not args.no_all_years:
         manifest = json.loads((field_dir / "satellite" / "sentinel" / "manifest.json").read_text())

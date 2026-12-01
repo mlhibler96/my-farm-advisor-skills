@@ -9,6 +9,7 @@ window).
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -46,7 +47,10 @@ def main() -> int:
     rain = fe.heavy_rain(wx, limit=2)
     check("rain keeps only the wettest two", len(rain) == 2)
     check("rain picks 78.5 and 55.6",
-          {round(float(e.text.split()[2]), 1) for e in rain} == {78.5, 55.6})
+          {round(float(e.value), 1) for e in rain} == {78.5, 55.6})
+    check("captions use short dates, not ISO",
+          all(re.match(r"^[A-Z][a-z]{2} \d{2}", e.text) for e in rain))
+    check("events carry a metric and unit", all(e.metric and e.unit for e in rain))
     check("rain caption states the annual count", "3 days" in rain[0].text)
 
     # --- hot day: hottest with a count ---------------------------------

@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "generated_by": "generate_field_year_dashboard.py",
+  "field": {
+    "slug": "50ac-bttms",
+    "grower_slug": "mo-grower",
+    "farm_slug": "hibler-farms",
+    "area_acres": 50.6
+  },
+  "year": 2021,
+  "crop": {
+    "name": "Soybeans",
+    "cdl_pixel_share_pct": 100.0,
+    "source": "USDA CDL farm-derived table"
+  },
+  "coverage": {
+    "sentinel_scenes": 9,
+    "coverage_status": "full",
+    "missing_months": [],
+    "weather_days": 365,
+    "weather_source": "NASA POWER daily, sampled at the field centroid"
+  },
+  "metrics": {
+    "precip_total_mm": 1125.2,
+    "precip_max_day_mm": 78.5,
+    "days_ge_10mm": 38,
+    "tmax_c": 33.7,
+    "tmin_c": -21.7,
+    "days_ge_32c": 17,
+    "gdd_total_base10c": 2266.4,
+    "frost": {
+      "last_spring": "2021-04-22",
+      "first_autumn": "2021-11-02"
+    }
+  },
+  "ndvi": {
+    "scene_count": 9,
+    "peak": {
+      "date": "2021-08-09",
+      "value": 0.839
+    },
+    "last": {
+      "date": "2021-11-27",
+      "value": 0.222
+    }
+  },
+  "drought": {
+    "index": "SPI-3",
+    "window_months": 3,
+    "reference_years": 5,
+    "reference_span": "2021–2025",
+    "reference_samples_per_month": 5,
+    "note": "Short-record SPI: gamma fit per calendar month on the field's own weather record. Context inside the record, not an official drought statistic.",
+    "monthly": [
+      {
+        "window_end": "2021-03-01",
+        "total_mm": 241.8,
+        "spi": 1.61,
+        "class": "severely wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-04-01",
+        "total_mm": 278.4,
+        "spi": 0.94,
+        "class": "near normal",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-05-01",
+        "total_mm": 413.7,
+        "spi": 1.01,
+        "class": "moderately wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-06-01",
+        "total_mm": 490.1,
+        "spi": 1.03,
+        "class": "moderately wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-07-01",
+        "total_mm": 452.9,
+        "spi": 1.08,
+        "class": "moderately wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-08-01",
+        "total_mm": 371.1,
+        "spi": 1.02,
+        "class": "moderately wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-09-01",
+        "total_mm": 218.9,
+        "spi": -1.01,
+        "class": "moderately dry",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-10-01",
+        "total_mm": 269.7,
+        "spi": 1.26,
+        "class": "moderately wet",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-11-01",
+        "total_mm": 216.6,
+        "spi": 0.81,
+        "class": "near normal",
+        "reference_n": 5
+      },
+      {
+        "window_end": "2021-12-01",
+        "total_mm": 174.4,
+        "spi": -0.51,
+        "class": "near normal",
+        "reference_n": 5
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": 1,
+      "kind": "cool",
+      "start": "2021-04-13",
+      "end": "2021-04-22",
+      "metric": "tmean_c",
+      "value": 7.116,
+      "unit": "°C",
+      "panel": "03 · Temperature",
+      "text": "Apr 13 – Apr 22 — 10-day cool spell, mean 7.1 °C (T2M ≤ 10 °C)"
+    },
+    {
+      "id": 2,
+      "kind": "rain",
+      "start": "2021-05-16",
+      "end": "2021-05-16",
+      "metric": "precip_mm",
+      "value": 55.58,
+      "unit": "mm",
+      "panel": "02 · Precipitation",
+      "text": "May 16 — 55.6 mm rain (heaviest of 3 days ≥ 40 mm)"
+    },
+    {
+      "id": 3,
+      "kind": "rain",
+      "start": "2021-06-24",
+      "end": "2021-06-24",
+      "metric": "precip_mm",
+      "value": 78.46,
+      "unit": "mm",
+      "panel": "02 · Precipitation",
+      "text": "Jun 24 — 78.5 mm rain (3 days ≥ 40 mm this year)"
+    },
+    {
+      "id": 4,
+      "kind": "ndvi-rise",
+      "start": "2021-08-09",
+      "end": "2021-08-09",
+      "metric": "ndvi",
+      "value": 0.839,
+      "unit": "index",
+      "panel": "01 · NDVI",
+      "text": "Aug 09 — NDVI 0.84, +0.36 since Jul 05 (rapid greening)"
+    },
+    {
+      "id": 5,
+      "kind": "heat",
+      "start": "2021-08-26",
+      "end": "2021-08-26",
+      "metric": "tmax_c",
+      "value": 33.74,
+      "unit": "°C",
+      "panel": "03 · Temperature",
+      "text": "Aug 26 — hottest day 33.7 °C (17 days ≥ 32 °C)"
+    },
+    {
+      "id": 6,
+      "kind": "ndvi-dip",
+      "start": "2021-09-28",
+      "end": "2021-09-28",
+      "metric": "ndvi",
+      "value": 0.308,
+      "unit": "index",
+      "panel": "01 · NDVI",
+      "text": "Sep 28 — NDVI 0.31, −0.53 since Aug 09 (rapid decline)"
+    }
+  ],
+  "limitations": [
+    "NDVI exists only at Sentinel-2 scene dates and is never interpolated.",
+    "Weather is gridded NASA POWER at the field centroid, not an on-farm station.",
+    "CDL assigns one annual class per pixel; a mixed field is reported by dominant share.",
+    "SPI-3 here uses a short reference period (see drought.reference_years)."
+  ]
+}

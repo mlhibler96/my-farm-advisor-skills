@@ -50,13 +50,17 @@ by `./scripts/install.sh`.
 
 ## Field-year dashboard (Assignment 3)
 
-One field, one year, one screen: four panels on one shared date axis — 01 NDVI,
-02 precipitation (daily bars plus cumulative total), 03 temperature extremes
-with hot-day and frost guides, 04 cumulative GDD — headed by the crop the USDA
-CDL table records for that field-year. A numbered event timeline above panel 01
-runs a dashed guide down through all four panels, so any date can be compared
-vertically across canopy, rainfall, temperature, and heat accumulation. The same
-run also writes an every-year strip (NDVI by day-of-year with monthly
+One field, one year, one screen: four core panels on one shared date axis —
+01 NDVI, 02 precipitation (daily bars plus cumulative total), 03 temperature
+extremes with hot-day and frost guides, 04 cumulative GDD — headed by the crop
+the USDA CDL table records for that field-year. A numbered event timeline above
+panel 01 runs a dashed guide down through every panel, so any date can be
+compared vertically across canopy, rainfall, temperature, and heat accumulation.
+Panel 05 is additive stretch work: **SPI-3**, the 3-month Standardized
+Precipitation Index, computed against the field's own multi-year weather record
+as drought context — it does not replace any of the four required panels. The
+run also writes a small JSON summary of the detected events and headline numbers
+beside the PNG, and an every-year strip (NDVI by day-of-year with monthly
 precipitation bars, one panel per year) so the prototype year sits beside its
 neighbours.
 
@@ -75,12 +79,17 @@ neighbours.
   `T2M`, `T2M_MAX`, `T2M_MIN` (33.7 °C max / −21.7 °C min), GDD
   `max(((T2M_MAX + T2M_MIN)/2) − 10, 0)` accumulated to 2,266 °C·day, plus the
   derived counts the callouts use (17 days ≥ 32 °C, 38 days ≥ 10 mm, frost
-  window Apr 22 – Nov 02).
+  window Apr 22 – Nov 02). SPI-3 is derived from the same record: monthly totals,
+  a rolling 3-month window, a per-calendar-month gamma fit, and `Φ⁻¹` to a
+  standard score (+1.02 at the NDVI peak, −1.01 for September).
 - **Dashboard image:** `examples/field-year-dashboard/output/50ac-bttms_2021_dashboard.png`
   (every-year strip: `…/50ac-bttms_all_years.png`), path relative to
   `my-farm-advisor/data-pipeline`.
-- **Rerun:** the command below writes both PNGs to `--out-dir` and touches
-  nothing in the runtime tree.
+- **Event summary:** `examples/field-year-dashboard/output/50ac-bttms_2021_summary.json`
+  — the six detected events (ISO dates, value, unit, owning panel), headline
+  metrics, the NDVI peak, and the full 2021 SPI-3 series with classes.
+- **Rerun:** the command below writes both PNGs and the JSON summary to
+  `--out-dir` and touches nothing in the runtime tree.
 
 ```bash
 export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
@@ -96,9 +105,12 @@ cd my-farm-advisor/data-pipeline
   gridded NASA POWER sampled at the field centroid, not an on-farm station;
   CDL gives one annual class per pixel, so a mixed field is reported by
   dominant share; callouts are threshold-driven, so a quiet year can produce
-  fewer of them (and the caption states the cap). The every-year strip shows
-  the two real gaps rather than hiding them: 2022 has one scene whose NDVI
-  raster held no valid in-field pixels, and 2024 has no August scene.
+  fewer of them (and the caption states the cap). SPI normally needs a ~30-year
+  climatology and this run only has 2021–2025, so panel 05 and the JSON label it
+  as short-record context, not an official drought statistic. The every-year
+  strip shows the two real gaps rather than hiding them: 2022 has one scene
+  whose NDVI raster held no valid in-field pixels, and 2024 has no August
+  scene.
 
 ## Global parity in one paragraph
 

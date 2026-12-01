@@ -9,8 +9,8 @@ materialised.
 ## Safe edit scope
 
 Edits stay in this folder and in the files it owns under `../src/scripts/`
-(`reporting/generate_field_year_dashboard.py`, `lib/field_events.py`, and their
-smoke tests). Do not change
+(`reporting/generate_field_year_dashboard.py`, `lib/field_events.py`,
+`lib/drought.py`, and their smoke tests). Do not change
 sibling pipeline steps, parent `SKILL.md`, or root policy from this task unless
 explicitly requested.
 
@@ -45,6 +45,7 @@ Smoke test (needs a populated runtime):
 export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
 V="${DATA_PIPELINE_DATA_ROOT}/data-pipeline/.venv/bin/python"
 "$V" ../src/scripts/tests/smoke_field_events.py
+"$V" ../src/scripts/tests/smoke_drought.py
 "$V" ../src/scripts/tests/smoke_field_year_dashboard.py
 ```
 

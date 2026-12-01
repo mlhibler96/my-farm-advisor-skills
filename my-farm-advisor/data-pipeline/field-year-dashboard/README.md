@@ -1,8 +1,8 @@
 ---
 name: field-year-dashboard
-description: One-field, one-year dashboard on a shared date axis (NDVI, precipitation, temperature, cumulative GDD) with an all-years NDVI strip beside it
+description: One-field, one-year dashboard on a shared date axis (NDVI, precipitation, temperature, cumulative GDD, plus an SPI drought-context panel), a machine-readable event summary, and an all-years NDVI strip
 version: 1.0.0
-tags: [dashboard, ndvi, weather, cdl, field-year, sentinel-2, prototype]
+tags: [dashboard, ndvi, weather, cdl, field-year, sentinel-2, prototype, spi, drought]
 ---
 
 # Workflow: field-year-dashboard
@@ -16,10 +16,14 @@ axis, in this order:
 03. **Temperature** — daily maximum and minimum with the diurnal band, the
     mean dashed, and hot-day / frost guides.
 04. **Cumulative GDD** — heat accumulation above the 10 °C base.
+05. **Drought context** — stretch panel: SPI-3, the 3-month Standardized
+    Precipitation Index, against the field's own 2021–2025 weather record.
 
 The panels are readable on their own, but the value is vertical alignment: pick
 any date, follow the dashed guide down, and compare canopy, rainfall,
-temperature, and accumulated heat on that same day. The crop the USDA CDL table
+temperature, and accumulated heat on that same day. Panel 05 adds the drought
+question — was that stretch wetter or drier than the field's other years? — and
+is additive; panels 01–04 are unchanged. The crop the USDA CDL table
 records for the field-year heads the figure. Once the prototype year reads
 correctly, the same script renders the every-year strip for the field.
 
@@ -54,11 +58,12 @@ both counts, so the dashboard has no gap to explain away.
 
 ## Outputs
 
-Two PNGs per run, written wherever `--out-dir` points:
+Two PNGs and one JSON per run, written wherever `--out-dir` points:
 
 | File | Content |
 | --- | --- |
-| `<field>_<year>_dashboard.png` | Prototype dashboard: four aligned panels (NDVI, precipitation, temperature, cumulative GDD) on one shared date axis, a numbered event timeline above panel 01, the field boundary on Esri World Imagery in the field-local metre frame, and a side column with the year's headline numbers and cross-panel notes |
+| `<field>_<year>_dashboard.png` | Prototype dashboard: four core panels (NDVI, precipitation, temperature, cumulative GDD) plus the SPI-3 drought-context panel on one shared date axis, a numbered event timeline above panel 01, the field boundary on Esri World Imagery in the field-local metre frame, and a side column with the year's headline numbers and cross-panel notes |
+| `<field>_<year>_summary.json` | Machine-readable summary of the same run: field/year/crop, coverage, headline metrics, NDVI peak, the full SPI-3 series with classes, and every detected event with its ISO dates, measured value, unit, and owning panel |
 | `<field>_all_years.png` | One panel per year in the Sentinel manifest: NDVI by day-of-year with monthly precipitation bars and the CDL crop label |
 
 The dashboard also annotates what actually happened that year — heavy rain, the
@@ -70,7 +75,13 @@ hottest day 33.7 °C on 08-26, a 10-day cool spell 04-13 → 04-22, and the 09-2
 NDVI drop (−0.53). Three short "reading across panels" sentences beside the map
 tie the panels together (greening window vs rainfall, NDVI peak vs GDD,
 senescence vs heat). Thresholds and caps are in
-[GUIDE.md](GUIDE.md#notable-events).
+[GUIDE.md](GUIDE.md#notable-events), and the JSON schema is in
+[GUIDE.md](GUIDE.md#machine-readable-summary).
+
+For 2021 the SPI panel is mostly wet — +1.61 in March, +1.02 through August —
+then dry at −1.01 for the September window, which is the same month panel 01
+marks the rapid NDVI decline. That three-year window is short, so the panel and
+the JSON both say so.
 
 The committed examples are in
 [`../examples/field-year-dashboard/output/`](../examples/field-year-dashboard/output/).

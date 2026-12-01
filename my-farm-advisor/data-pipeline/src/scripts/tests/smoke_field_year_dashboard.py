@@ -114,9 +114,10 @@ def main() -> int:
         notes = mod._alignment_notes(curve, weather)
         check("cross-panel notes are generated",
               bool(notes) and notes[0][0] == "01↔02")
-        check("four panel renderers are wired",
+        check("all five panel renderers are wired",
               all(callable(getattr(mod, name, None)) for name in
-                  ("_panel_ndvi", "_panel_precip", "_panel_temperature", "_panel_gdd")))
+                  ("_panel_ndvi", "_panel_precip", "_panel_temperature", "_panel_gdd",
+                   "_panel_spi")))
 
         # No tiles in a smoke test.
         mod._bm.draw = lambda *a, **k: False  # type: ignore[assignment]
@@ -125,6 +126,24 @@ def main() -> int:
                        "--year", "2021", "--out-dir", str(out), "--no-all-years"])
         png = out / "fld1_2021_dashboard.png"
         check("dashboard PNG written", rc == 0 and png.exists() and png.stat().st_size > 20_000)
+
+        summary_path = out / "fld1_2021_summary.json"
+        check("summary JSON written next to the PNG",
+              summary_path.exists() and summary_path.parent == png.parent)
+        summary = __import__("json").loads(summary_path.read_text())
+        check("summary names the field-year and crop",
+              summary["field"]["slug"] == "fld1" and summary["year"] == 2021
+              and summary["crop"]["name"] == "Soybeans")
+        check("summary repeats the headline metrics",
+              abs(summary["metrics"]["precip_total_mm"] - 365.0) < 0.05
+              and summary["metrics"]["days_ge_10mm"] == 0
+              and abs(summary["metrics"]["gdd_total_base10c"] - 1825.0) < 0.1)
+        check("summary events match the timeline",
+              [e["kind"] for e in summary["events"]] == [e.kind for e in events]
+              and all(e["start"] and e["panel"] for e in summary["events"]))
+        check("short record degrades drought context instead of inventing it",
+              summary["drought"]["monthly"] == []
+              and summary["drought"]["reference_years"] < 3)
 
     if FAILURES:
         print(f"\n{len(FAILURES)} check(s) failed")

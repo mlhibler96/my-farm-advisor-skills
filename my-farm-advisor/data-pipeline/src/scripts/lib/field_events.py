@@ -26,13 +26,35 @@ NDVI_STEP = 0.15
 
 @dataclass(frozen=True)
 class FieldEvent:
-    """One annotatable event, already worded for the caption block."""
+    """One annotatable event.
+
+    ``detail`` is the sentence without the date, so the same event can be
+    rendered with a caption date format and serialised with an ISO date.
+    """
 
     kind: str          # rain | heat | cool | ndvi-rise | ndvi-dip
     start: pd.Timestamp
     end: pd.Timestamp
     panel: str         # which axes owns the marker: "weather" | "ndvi"
-    text: str
+    detail: str
+    metric: str = ""   # machine-readable name of the measured quantity
+    value: float | None = None
+    unit: str = ""
+
+    @property
+    def when(self) -> str:
+        if self.end > self.start:
+            return f"{self.start:%b %d} – {self.end:%b %d}"
+        return f"{self.start:%b %d}"
+
+    @property
+    def text(self) -> str:
+        return f"{self.when} — {self.detail}"
+
+
+def _signed(value: float) -> str:
+    """"+0.36" / "−0.53" with a real minus sign for print."""
+    return f"{value:+.2f}".replace("-", "−")
 
 
 def _daily_frame(daily: pd.DataFrame) -> pd.DataFrame:
@@ -60,7 +82,8 @@ def heavy_rain(daily: pd.DataFrame, threshold_mm: float = HEAVY_RAIN_MM,
             start=pd.Timestamp(row.date),
             end=pd.Timestamp(row.date),
             panel="weather",
-            text=f"{row.date:%Y-%m-%d} — {row.PRECTOTCORR:.1f} mm rain ({note})",
+            detail=f"{row.PRECTOTCORR:.1f} mm rain ({note})",
+            metric="precip_mm", value=float(row.PRECTOTCORR), unit="mm",
         ))
     return events
 
@@ -77,8 +100,9 @@ def hot_day(daily: pd.DataFrame, threshold_c: float = HOT_DAY_C) -> list[FieldEv
         start=pd.Timestamp(row["date"]),
         end=pd.Timestamp(row["date"]),
         panel="weather",
-        text=(f"{row['date']:%Y-%m-%d} — hottest day {row['T2M_MAX']:.1f} °C "
-              f"({count} days ≥ {threshold_c:.0f} °C)"),
+        detail=(f"hottest day {row['T2M_MAX']:.1f} °C "
+                f"({count} days ≥ {threshold_c:.0f} °C)"),
+        metric="tmax_c", value=float(row["T2M_MAX"]), unit="°C",
     )]
 
 
@@ -120,9 +144,9 @@ def cool_spells(daily: pd.DataFrame, threshold_c: float = COOL_SPELL_C,
             start=pd.Timestamp(block["date"].iloc[0]),
             end=pd.Timestamp(block["date"].iloc[-1]),
             panel="weather",
-            text=(f"{block['date'].iloc[0]:%Y-%m-%d} to {block['date'].iloc[-1]:%Y-%m-%d} — "
-                  f"{len(block)}-day cool spell, mean {block['T2M'].mean():.1f} °C "
-                  f"(T2M ≤ {threshold_c:.0f} °C)"),
+            detail=(f"{len(block)}-day cool spell, mean {block['T2M'].mean():.1f} °C "
+                    f"(T2M ≤ {threshold_c:.0f} °C)"),
+            metric="tmean_c", value=float(block["T2M"].mean()), unit="°C",
         ))
     return events
 
@@ -164,13 +188,15 @@ def ndvi_steps(curve: pd.DataFrame, min_delta: float = NDVI_STEP,
     for when, prev_date, value, delta in rises:
         events.append(FieldEvent(
             kind="ndvi-rise", start=when, end=when, panel="ndvi",
-            text=(f"{when:%Y-%m-%d} — NDVI {value:.2f}, +{delta:.2f} since {prev_date:%Y-%m-%d} "
-                  f"(rapid greening)")))
+            detail=(f"NDVI {value:.2f}, {_signed(delta)} since {prev_date:%b %d} "
+                    f"(rapid greening)"),
+            metric="ndvi", value=value, unit="index"))
     for when, prev_date, value, delta in dips:
         events.append(FieldEvent(
             kind="ndvi-dip", start=when, end=when, panel="ndvi",
-            text=(f"{when:%Y-%m-%d} — NDVI {value:.2f}, {delta:.2f} since {prev_date:%Y-%m-%d} "
-                  f"(rapid decline)").replace(", -", ", −")))
+            detail=(f"NDVI {value:.2f}, {_signed(delta)} since {prev_date:%b %d} "
+                    f"(rapid decline)"),
+            metric="ndvi", value=value, unit="index"))
     return events
 
 
