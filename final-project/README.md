@@ -2,6 +2,8 @@
 
 A decision-support dashboard for **all 40 Hibler Farms fields** in Lafayette County, Missouri. It integrates field boundaries, **actual 2026 AgFiniti field operations and harvest outcomes** (119 uploaded exports: planting, seeding, grain harvest, dry fertilizing), USDA CDL crop history (2021–2025), NASA POWER daily weather (2021–2025), SSURGO soil data for all 40 fields, and Sentinel-2 NDVI for the three fields where imagery exists.
 
+See [`Supplementary Dashboard Info.md`](<Supplementary Dashboard Info.md>) for a consolidated project overview, dataset description, dashboard guide, analytical interpretation, and AI-usage documentation. The standalone AI-use record is [`AI_USAGE.md`](AI_USAGE.md).
+
 2026 crops and yields are **actual farm operations from AgFiniti**, not USDA CDL (2026 CDL is not yet released). The crop-rotation sequence and Crop Stress Indicator now run **2021–2026**, with 2026 appended from AgFiniti planting/seeding logs.
 
 **Stack:** Python, Dash, Plotly (no Streamlit).
@@ -347,6 +349,9 @@ final-project/
 │   ├── prepare_2026_ops.py # spatial allocation of 2026 AgFiniti zips to 40 fields
 │   └── prepare_data.py    # metric computation + dashboard extracts (includes 2026 rotation)
 ├── assets/style.css       # visual system / responsive layout (weather strip, map side cards, suggestions)
+├── skill/                # reusable row-crop-intelligence skill package
+├── AI_USAGE.md            # AI-use summary and verification
+├── Supplementary Dashboard Info.md # consolidated project, data, dashboard, analysis, and AI-use documentation
 ├── data/                  # compact dashboard-ready CSV/JSON/GeoJSON (runtime workspace; not pushed)
 ├── raw_data/2026_agfiniti/ # 119 raw 2026 AgFiniti zips (runtime uploads; not committed)
 ├── deploy/                # Cloudflare Tunnel config + systemd examples
