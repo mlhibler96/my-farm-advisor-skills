@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.log
+cloudflared/
+# Raw downloads / large runtime caches:
+raw_data/
+# Runtime dashboard extracts stay in the workspace only; rebuild with src/prepare_data.py.
+data/
+
+logs/

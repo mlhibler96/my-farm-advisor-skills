@@ -1,0 +1,15 @@
+# Extra dependencies for the optional data-refresh/preparation scripts:
+#   src/prepare_2026_ops.py   (geopandas/pandas/numpy)
+#   src/fetch_soil.py         (geopandas/requests/pandas)
+#   src/fetch_restrictions.py (pandas/requests)
+#   src/build_ndvi_series.py  (geopandas/rasterio/numpy/pandas)
+# src/prepare_data.py needs only pandas/numpy and can run in the dashboard venv.
+# A My Farm Advisor data-pipeline runtime venv already provides these packages.
+geopandas>=0.14
+fiona>=1.9
+pyproj>=3.6
+shapely>=2.0
+rasterio>=1.3
+pandas>=2.1
+numpy>=1.25
+requests>=2.31
