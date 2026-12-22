@@ -1,0 +1,9 @@
+# Dashboard runtime dependencies (app.py + src/charts.py).
+# Pinned to the versions the reference dashboard was verified against.
+dash==4.5.2
+plotly==7.2.0
+gunicorn==27.0.1
+pandas==3.1.2
+numpy>=2.0
+scipy>=1.14
+requests>=2.31

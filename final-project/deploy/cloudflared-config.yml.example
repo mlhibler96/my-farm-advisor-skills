@@ -1,0 +1,11 @@
+# Copy to ~/.cloudflared/config.yml and replace the UUID and paths.
+# The credentials file is created by: cloudflared tunnel create hibler-dashboard
+tunnel: <TUNNEL-UUID-HERE>
+credentials-file: /home/coder/.cloudflared/<TUNNEL-UUID-HERE>.json
+
+ingress:
+  - hostname: hiblerfarms-dashboard.com
+    service: http://127.0.0.1:8050
+  - hostname: www.hiblerfarms-dashboard.com
+    service: http://127.0.0.1:8050
+  - service: http_status:404

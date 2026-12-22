@@ -1,0 +1,17 @@
+# Example systemd unit. Adjust User/WorkingDirectory if deployed elsewhere.
+[Unit]
+Description=Hibler Farms Row Crop Intelligence dashboard (gunicorn)
+After=network.target
+
+[Service]
+User=coder
+WorkingDirectory=/home/coder/workspace/final-project
+ExecStart=/home/coder/workspace/final-project/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8050 app:server
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# Separate unit for cloudflared:
+# ExecStart=/home/coder/workspace/final-project/cloudflared/cloudflared --no-autoupdate --config /home/coder/.cloudflared/config.yml tunnel run hibler-dashboard
